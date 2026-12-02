@@ -43,7 +43,7 @@ Both `resolution` and `status` are optional. Resolution is the smallest reported
 | Mean | Average of the valid repeats for one item on one device. |
 | Sample SD | Scatter across those repeats. It takes at least two readings to calculate. |
 | Error | Measured mean minus prediction. A negative value means the measured mean was lower. |
-| Error (%) | 100 × error / absolute prediction. Blank for a zero prediction. |
+| Error (%) | 100 × error / absolute prediction. Undefined for a zero prediction (empty in CSV, `null` in JSON). |
 | Mean absolute percentage error | Average of the absolute percentage errors across items with nonzero predictions. The report gives the item count. |
 | Frequency spread (%) | 100 × (fastest − slowest) / mean across items in a complete frequency group. The difference between measured and predicted spread is in percentage points. |
 | Pearson r | How closely the predicted and measured values follow a straight line. An offset can coexist with perfect correlation. |
@@ -59,13 +59,13 @@ Missing revision information and differing design revisions produce warnings. Th
 
 ## Import a tt-ro-puf capture
 
-Save the output of `measure_puf.py` from [tt-ro-puf](https://github.com/nikodemetrashvili2010-bit/tt-ro-puf), then run:
+Install the tool as described in the [README](../README.md#use-your-own-data). Save the console output of `measure_puf.py` from [tt-ro-puf](https://github.com/nikodemetrashvili2010-bit/tt-ro-puf) as `chip01.csv`, including the `# META` line. From the folder containing that file, run:
 
 ```sh
 python -m silicon_compare.tt_puf chip01.csv --out measurements.csv
 ```
 
-The importer calculates frequency as `count × measured reference clock / window`. It needs a measured clock in the capture header or an explicit measured value in Hz via `--clock-hz`. Clock sweeps need a calibration for each setting, so the importer rejects them. It marks overflows, timeouts and zero counts and saves the original header and capture hash in `measurements.csv.provenance.json`. Keep that file with the raw capture. Physical-board validation is pending.
+The importer calculates frequency as `count × measured reference clock / window`. It needs a measured clock in the capture header or an explicit measured value in Hz via `--clock-hz`. Clock sweeps need a calibration for each setting, so the importer rejects them. It marks overflows, timeouts and zero counts and saves the original header and capture hash in `measurements.csv.provenance.json`. Keep that file with the raw capture. Use `measurements.csv` as the second argument to the comparison command and pass your run metadata JSON to `--metadata`. The `.provenance.json` file is a record of the import and has a different format.
 
 ## Use it in a script
 
