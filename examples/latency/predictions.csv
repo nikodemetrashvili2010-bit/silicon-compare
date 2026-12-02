@@ -1,0 +1,5 @@
+metric,condition,group,item,value,unit
+latency,10MHz-reference,pipeline,0,40,ns
+latency,10MHz-reference,pipeline,1,80,ns
+latency,10MHz-reference,pipeline,2,120,ns
+latency,10MHz-reference,pipeline,3,160,ns

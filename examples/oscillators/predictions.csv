@@ -1,0 +1,13 @@
+metric,condition,group,item,value,unit
+frequency,nominal,A,0,500,MHz
+frequency,nominal,A,1,505,MHz
+frequency,nominal,A,2,510,MHz
+frequency,nominal,A,3,515,MHz
+frequency,nominal,B,0,500,MHz
+frequency,nominal,B,1,500,MHz
+frequency,nominal,B,2,500,MHz
+frequency,nominal,B,3,500,MHz
+frequency,nominal,C,0,500,MHz
+frequency,nominal,C,1,501,MHz
+frequency,nominal,C,2,502,MHz
+frequency,nominal,C,3,503,MHz
