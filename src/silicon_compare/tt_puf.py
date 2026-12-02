@@ -17,11 +17,11 @@ def convert_capture(path, clock_hz=None):
     path = Path(path)
     blob = path.read_bytes()
     lines = blob.decode("utf-8-sig").splitlines()
-    headers = [line[7:] for line in lines if line.startswith("# META ")]
+    headers = [i for i, line in enumerate(lines) if line.startswith("# META ")]
     if len(headers) != 1:
         raise InputError("capture must contain exactly one # META JSON header")
     try:
-        metadata = json.loads(headers[0])
+        metadata = json.loads(lines[headers[0]][7:])
     except ValueError as exc:
         raise InputError("invalid capture metadata JSON") from exc
     if not isinstance(metadata, dict):
@@ -32,11 +32,17 @@ def convert_capture(path, clock_hz=None):
     window = metadata.get("window")
     if type(window) is not int or window not in (256, 512, 2048, 16384):
         raise InputError("unsupported or missing measurement window")
-    table = "\n".join(line for line in lines if line.strip() and not line.startswith("#"))
+    if metadata.get("clk_sweep_hz"):
+        raise InputError("clock sweep detected; split and calibrate each clock setting separately")
+    # The SDK can print startup messages before measure_puf writes its header.
+    body = lines[headers[0] + 1:]
+    table = "\n".join(line for line in body if line.strip() and not line.startswith("#"))
     reader = csv.DictReader(io.StringIO(table), strict=True)
     required = {"run_id", "chip_id", "condition", "round", "arm", "idx", "count", "overflow", "clk_hz"}
     if not required.issubset(reader.fieldnames or []):
         raise InputError("capture is missing required columns")
+    # Firmware rows carry the clock the SDK set, falling back to the request.
+    row_clock = metadata.get("clk_hz_sdk") or metadata.get("clk_hz_requested")
     rows = []
     for row in reader:
         label = f"capture row {reader.line_num}"
@@ -53,9 +59,8 @@ def convert_capture(path, clock_hz=None):
             raise InputError(f"{label}: arm, idx, count and overflow must be integers") from exc
         if arm not in (0, 1, 2) or not 0 <= item < 16 or overflow not in (0, 1):
             raise InputError(f"{label}: invalid arm, index or overflow flag")
-        requested = metadata.get("clk_hz_requested")
-        if requested is None or number(row["clk_hz"], label) != requested:
-            raise InputError(f"{label}: clock sweep detected or requested clock missing; split and calibrate each clock setting separately")
+        if row_clock is None or number(row["clk_hz"], label) != row_clock:
+            raise InputError(f"{label}: clock setting missing or clock sweep detected; check the capture header and calibrate each setting separately")
         status = "ok"
         if overflow or count >= 65536:
             status = "overflow"

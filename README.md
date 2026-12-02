@@ -1,8 +1,6 @@
 # silicon-compare
 
-Which oscillator ran fastest? And how far off was the simulation?
-
-This is a small Python tool for comparing a circuit simulation with readings from the bench. Give it two CSV files: the values you predicted and the values you measured. It writes a report you can open in a browser. Each chip gets its own results.
+Compare the values you simulated with the readings you took at the bench. Give it a prediction CSV and a measurement CSV and it writes an HTML report for each run, with the chips shown separately.
 
 Here's one oscillator from the **synthetic demo**:
 
@@ -10,7 +8,7 @@ Here's one oscillator from the **synthetic demo**:
 | ---: | ---: | ---: | ---: |
 | 500 MHz | 489.92 and 489.96 MHz | 489.94 MHz | −10.06 MHz (−2.012%) |
 
-All four oscillators in that group came out in the predicted order. Every one also ran slower than predicted. That's the distinction this tool was built to catch. The first real-chip comparison is still to come.
+The simulation got the order of all four oscillators in this group right. It also put every one of them about 2% too high.
 
 ## Try it
 
@@ -27,6 +25,10 @@ python -m silicon_compare predictions.csv measurements.csv --metadata metadata.j
 Open **`report/report.html`** inside `examples/oscillators`. In the first plot, each dot is one oscillator on `die-01`. A dot below the dashed line means it ran slower than predicted. The table below the plot shows the readings' mean and how much they varied. The frequency column uses Hz, so `4.8994e+08` means 489.94 MHz.
 
 To run it again, choose a fresh output folder, for example `--out report-2`.
+
+## Has it run on tt-ro-puf?
+
+The importer has been checked against the output of [the chip's capture firmware](https://github.com/nikodemetrashvili2010-bit/tt-ro-puf/blob/main/firmware/measure_puf.py) running on its simulated board. That run covered all 48 oscillator selections, 60 times each. The frequencies agreed with the board model for all 2,880 readings. A comparison against a fabricated chip is still pending.
 
 ## Try your own measurements
 

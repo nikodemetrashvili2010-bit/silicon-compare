@@ -39,6 +39,25 @@ class CaptureTests(unittest.TestCase):
             convert_capture(self.path)
         self.assertAlmostEqual(convert_capture(self.path, 49_000_000)[0][0]["value"], 23000 * 49_000_000 / 2048)
 
+    def test_sdk_startup_line_before_metadata(self):
+        capture = self.path.read_text()
+        self.path.write_text("ttboard.project_mux: Enable design ro_puf\n" + capture)
+        rows, _ = convert_capture(self.path)
+        self.assertEqual(len(rows), 1)
+
+    def test_sdk_setting_identifies_rows_but_measured_clock_scales_counts(self):
+        self.metadata.update(clk_hz_sdk=49_999_744, clk_hz_measured=49_999_700)
+        self.rows = ["run1,chip1,room,0,0,2,23000,0,49999744"]
+        self.save()
+        rows, _ = convert_capture(self.path)
+        self.assertEqual(rows[0]["value"], 23000 * 49_999_700 / 2048)
+
+    def test_declared_clock_sweep_needs_per_setting_calibration(self):
+        self.metadata["clk_sweep_hz"] = [50_000_000]
+        self.save()
+        with self.assertRaisesRegex(InputError, "clock sweep"):
+            convert_capture(self.path)
+
     def test_sweep_requires_separate_calibration(self):
         self.rows = ["run1,chip1,room,0,0,2,23000,0,25000000"]
         self.save()
