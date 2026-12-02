@@ -73,16 +73,16 @@ def render_html(result):
              f"<title>{escape(title)}</title><style>{STYLE}</style><main>", f"<h1>{escape(title)}</h1>"]
     source = metadata["source"]
     if source == "synthetic":
-        parts.append("<p class='notice'><strong>Synthetic example.</strong> These readings were generated to exercise the software. They provide no evidence of chip performance.</p>")
+        parts.append("<p class='notice'><strong>Synthetic example.</strong> These readings come from a generated dataset.</p>")
     elif source == "unspecified":
-        parts.append("<p class='notice'>Measurement origin was not declared.</p>")
+        parts.append("<p class='notice'>The input files don’t say where these readings came from.</p>")
     else:
-        parts.append(f"<p class='muted'>Measurement source declared by the input metadata: {escape(source)}.</p>")
+        parts.append(f"<p class='muted'>Measurement source listed in the input file: {escape(source)}.</p>")
     checks = result["checks"]
-    parts.append(f"<p>{len(result['devices'])} device(s). {checks['missing_points']} missing point(s). {checks['excluded_readings']} excluded reading(s).</p>")
+    parts.append(f"<p>Devices: {len(result['devices'])} &middot; Missing items: {checks['missing_points']} &middot; Excluded readings: {checks['excluded_readings']}</p>")
     if checks["max_error_percent"] is not None:
-        parts.append(f"<p>Mean relative error limit: {checks['max_error_percent']:g}%. {len(checks['threshold_failures'])} point(s) exceed the limit or have an undefined percentage.</p>")
-    parts.append("<p>Each device is compared separately. Groups with missing items have no aggregate statistics. Frequency spread is (max - min) / mean, using each item's mean across valid repeats.</p>")
+        parts.append(f"<p>Allowed error per item: {checks['max_error_percent']:g}%. Items over the limit or without a defined percentage: {len(checks['threshold_failures'])}.</p>")
+    parts.append("<p>Each dot is one item on one device. On the dashed line, the average reading matches the prediction. Below the line, the reading is lower.</p>")
     for group in result["groups"]:
         fields = ("device", "metric", "condition", "group")
         label = " / ".join(group[field] for field in fields)
@@ -93,7 +93,9 @@ def render_html(result):
             labels = {"mean_absolute_error": "Mean absolute error", "mean_absolute_error_percent": "Mean absolute percentage error (%)", "relative_error_points": "Items with defined percentage error", "pearson_r": "Pearson r", "spearman_r": "Spearman r", "predicted_spread_percent": "Predicted frequency spread (%)", "measured_spread_percent": "Measured frequency spread (%)", "spread_error_percentage_points": "Spread error (percentage points)"}
             parts.append(table(["Statistic", "Value"], [(labels[key], value) for key, value in summary.items()]))
             if summary["spearman_r"] is None:
-                parts.append("<p class='muted'>Correlation is undefined for a constant vector or fewer than two items.</p>")
+                parts.append("<p class='muted'>Correlation needs at least two items and some variation in both predictions and readings.</p>")
+        else:
+            parts.append("<p>At least one item has no valid reading. The table shows the available items, but the group average would be incomplete.</p>")
         valid = [point for point in points if point["n"]]
         if valid:
             parts.append(scatter(valid))
@@ -102,12 +104,12 @@ def render_html(result):
         parts.append("</section>")
     parts.append("<h2>Data checks</h2>")
     parts.append(table(["Code", "Finding"], [(w["code"], w["message"]) for w in result["warnings"]]) if result["warnings"] else "<p>No data warnings.</p>")
-    parts.append("<h2>Provenance</h2>")
+    parts.append("<h2>Input files and design revisions</h2>")
     parts.append(table(["Field", "Value"], metadata.items()))
     for kind, info in result["files"].items():
         if info:
             parts.append(f"<p><strong>{escape(kind)}</strong> {escape(info['name'])}<br><code>SHA256 {escape(info['sha256'])}</code></p>")
-    parts.append(f"<p class='muted'>silicon-compare {escape(result['tool_version'])}. Input hashes identify files; they do not certify the experiment. Sample SD is undefined for a single reading. Resolution describes one reading and is not a confidence interval. A declared revision match does not prove physical layout equivalence.</p></main></html>")
+    parts.append(f"<p class='muted'>Generated with silicon-compare {escape(result['tool_version'])}.</p></main></html>")
     return "".join(parts)
 
 

@@ -19,13 +19,16 @@ def nonnegative(value):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Compare circuit predictions with repeated hardware measurements.")
-    parser.add_argument("predictions", help="prediction CSV")
-    parser.add_argument("measurements", help="measurement CSV")
-    parser.add_argument("--metadata", help="JSON describing the design, revisions and measurement origin")
-    parser.add_argument("--out", required=True, help="new directory for the report")
-    parser.add_argument("--max-error-percent", type=nonnegative, help="fail when a point's mean relative error exceeds this limit")
-    parser.add_argument("--fail-on-warning", action="store_true", help="also fail on provenance and data warnings")
+    parser = argparse.ArgumentParser(
+        description="Compare simulated values with bench readings and write an HTML report.",
+        epilog="Example: python -m silicon_compare predictions.csv measurements.csv --out report",
+    )
+    parser.add_argument("predictions", help="CSV with one predicted value per item")
+    parser.add_argument("measurements", help="CSV with one row per reading")
+    parser.add_argument("--metadata", help="JSON file with the design revisions and where the readings came from")
+    parser.add_argument("--out", required=True, help="write the report to a new folder with this name")
+    parser.add_argument("--max-error-percent", type=nonnegative, help="flag items whose average reading misses the prediction by more than this percentage")
+    parser.add_argument("--fail-on-warning", action="store_true", help="return exit code 1 if the report contains a warning")
     parser.add_argument("--version", action="version", version=__version__)
     args = parser.parse_args(argv)
     try:
@@ -35,7 +38,10 @@ def main(argv=None):
         print(f"silicon-compare: {exc}", file=sys.stderr)
         return 2
     checks = result["checks"]
-    print(f"Report: {output / 'report.html'}")
-    print(f"Devices: {len(result['devices'])}; missing points: {checks['missing_points']}; excluded readings: {checks['excluded_readings']}")
-    print(f"Data warnings: {len(result['warnings'])}; limit failures: {len(checks['threshold_failures'])}")
+    print(f"Open {output / 'report.html'}")
+    print(f"Devices: {len(result['devices'])} | Missing items: {checks['missing_points']} | Excluded readings: {checks['excluded_readings']}")
+    if result["warnings"]:
+        print(f"Warnings: {len(result['warnings'])}. See Data checks in the report.")
+    if args.max_error_percent is not None:
+        print(f"Items failing the {args.max_error_percent:g}% limit: {len(checks['threshold_failures'])}")
     return int(not checks["passed"] or (args.fail_on_warning and bool(result["warnings"])))
